@@ -38,3 +38,18 @@ class TelegramNotifier:
         }
         response = requests.post(self.api_url, json=payload, timeout=10)
         response.raise_for_status()
+
+    def notify_report_reminder(self) -> None:
+        """Sends a scheduled reminder to prepare the bi-monthly work report."""
+        message = (
+            "📊 <b>Напоминание об отчете!</b>\n\n"
+            "Сегодня отчетный день (15-е или конец месяца). "
+            "Не забудь подготовить и отправить рабочий отчет."
+        )
+        payload = {
+            "chat_id": self.chat_id,
+            "text": message,
+            "parse_mode": "HTML",
+        }
+        response = requests.post(self.api_url, json=payload, timeout=10)
+        response.raise_for_status()

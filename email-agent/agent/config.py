@@ -1,5 +1,6 @@
 import os
 import datetime
+import calendar
 from dataclasses import dataclass, field
 from typing import List
 import pytz
@@ -64,13 +65,45 @@ class WorkScheduleGuard:
         self.start_hour = start_hour
         self.end_hour = end_hour
 
-    def is_working_time(self) -> bool:
-        """Checks whether the current local time falls within Monday–Friday working hours.
+    def now(self) -> datetime.datetime:
+        """Returns the current timezone-aware datetime snapshot."""
+        return datetime.datetime.now(self.tz)
+
+    def _resolve_time(self, current_time: Optional[datetime.datetime]) -> datetime.datetime:
+        """Uses the provided time snapshot or falls back to the current time."""
+        return current_time if current_time is not None else self.now()
+
+    def is_working_time(self, current_time: Optional[datetime.datetime] = None) -> bool:
+        """Checks if the given (or current) time falls within Monday–Friday working hours.
 
         Returns:
             True if it is a weekday and within working hours, False otherwise.
         """
-        now = datetime.datetime.now(self.tz)
-        is_weekday = now.weekday() < 5  # Monday is 0, Sunday is 6
-        is_work_hour = self.start_hour <= now.hour < self.end_hour
+        dt = self._resolve_time(current_time)
+        is_weekday = dt.weekday() < 5
+        is_work_hour = self.start_hour <= dt.hour < self.end_hour
         return is_weekday and is_work_hour
+
+    @staticmethod
+    def _adjust_to_previous_workday(target_date: datetime.date) -> datetime.date:
+        """Moves a date backward to Friday if it falls on Saturday (5) or Sunday (6)."""
+        if target_date.weekday() == 5: # Saturday -> Friday
+            return target_date - datetime.timedelta(days=1)
+        elif target_date.weekday() == 6: # Sunday -> Friday
+            return target_date - datetime.timedelta(days=2)
+        return target_date
+
+    def is_report_day(self, current_time: Optional[datetime.datetime] = None) -> bool:
+        """Checks if the given (or current) date is a mid-month or month-end reporting workday."""
+        dt = self._resolve_time(current_time)
+        today = dt.date()
+
+        # 1. Mid-month target (15th) adjusted for weekends
+        mid_month_target = self._adjust_to_previous_workday(today.replace(day=15))
+
+        # 2. Month-end target (last day of month) adjusted for weekends
+        last_day_num = calendar.monthrange(today.year, today.month)[1]
+        end_month_target = self._adjust_to_previous_workday(today.replace(day=last_day_num))
+
+        return today in (mid_month_target, end_month_target)
+
