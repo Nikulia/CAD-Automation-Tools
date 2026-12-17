@@ -41,6 +41,7 @@ class EmailTriageBrain:
                   a) the email has attached files (the 'attachments' list is not empty), OR
                   b) the email body is empty (""), OR
                   c) the body contains only a greeting (e.g., "Привет", "Добрый день"), informal chat, friendly banter, or complaints (colleagues often send work files this way or write directly on point).
+                  d) the body contains my name ({config.user_name}) or note like "Urgent!", "Critical!", etc.
                 - The email is sent by one of my key colleagues ({colleagues_str}) directly to me ({config.yandex_email} is in 'to').
                 - It is a scan or message from a scanner/printer (the sender or subject contains keywords like scan, scanner, printer, xerox, kyocera, hp, canon, мфу, скан).
                 - The subject or body directly addresses me by name ({config.user_name}).
